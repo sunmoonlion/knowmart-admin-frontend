@@ -98,6 +98,13 @@
     "tradesLead": "This period records prices and trades; no real payment.",
     "knowledge": "Knowledge listings",
     "experts": "Experts asking to go public",
+    "formalListings": "Formal methods (experts & tools) asking to go public",
+    "formalKind": {
+      "expert": "Formal expert",
+      "tool": "Formal tool"
+    },
+    "formalInputs": "Public inputs: {names}",
+    "formalReturns": "Public returns: {names}",
     "publishers": "Publishers",
     "licenses": "Licenses",
     "nothing": "Nothing to handle.",
@@ -133,6 +140,9 @@
     },
     "target": {
       "expert": "Expert",
+      "formal_method": "Formal method",
+      "formal_expert": "Formal expert",
+      "formal_tool": "Formal tool",
       "knowledge": "Knowledge",
       "demand": "Demand",
       "response": "Response",

@@ -20,6 +20,7 @@ const queueSchema = z
     licenses: z.array(loose),
     knowledge: z.array(loose),
     experts: z.array(loose),
+    formal_listings: z.array(loose).optional().default([]),
   })
   .loose()
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -153,7 +154,8 @@ export function ListingReview({ csrfToken }: { csrfToken: string }) {
   const queue = useQuery({ queryKey: QUEUE, queryFn: fetchQueue })
   const knowledge = useDecide(csrfToken, 'knowledge')
   const experts = useDecide(csrfToken, 'experts')
-  const code = problem(queue.error ?? knowledge.error ?? experts.error)
+  const formalMethods = useDecide(csrfToken, 'formal-methods')
+  const code = problem(queue.error ?? knowledge.error ?? experts.error ?? formalMethods.error)
   return (
     <div className="space-y-8">
       {code ? (
@@ -161,6 +163,44 @@ export function ListingReview({ csrfToken }: { csrfToken: string }) {
           {t('problem', { code })}
         </p>
       ) : null}
+      <Section title={t('formalListings')} empty={!queue.data?.formal_listings?.length}>
+        {(queue.data?.formal_listings ?? []).map((item: Row) => (
+          <li key={item.listing_id} className="space-y-2 rounded-lg border p-4 text-sm">
+            <p className="font-medium">
+              {item.title} · v{item.reference?.version} ·{' '}
+              {t(`formalKind.${item.method_kind ?? 'expert'}`)} · {item.category?.name} ·{' '}
+              {item.directory_category?.name} ·{' '}
+              {item.price === null || item.price === undefined ? t('free') : `¥${item.price}`}
+            </p>
+            <p className="whitespace-pre-wrap">{item.purpose}</p>
+            {item.public_contract?.public_inputs?.length ? (
+              <p className="text-muted-foreground text-xs">
+                {t('formalInputs', {
+                  names: (item.public_contract.public_inputs as Row[])
+                    .map((s) => s.name)
+                    .join('、'),
+                })}
+              </p>
+            ) : null}
+            {item.public_contract?.what_to_return?.length ? (
+              <p className="text-muted-foreground text-xs">
+                {t('formalReturns', {
+                  names: (item.public_contract.what_to_return as Row[])
+                    .map((s) => s.name)
+                    .join('、'),
+                })}
+              </p>
+            ) : null}
+            <Flagged words={item.flagged} />
+            <Decision
+              busy={formalMethods.isPending}
+              onDecide={(approve, note) =>
+                formalMethods.mutate({ id: item.listing_id, approve, note })
+              }
+            />
+          </li>
+        ))}
+      </Section>
       <Section title={t('knowledge')} empty={!queue.data?.knowledge.length}>
         {(queue.data?.knowledge ?? []).map((item: Row) => (
           <li key={item.listing_id} className="space-y-2 rounded-lg border p-4 text-sm">

@@ -98,6 +98,13 @@
     "tradesLead": "本期标价、记成交，不接真实支付。",
     "knowledge": "知识条目",
     "experts": "申请公开的专家",
+    "formalListings": "正式方法（专家与工具）上架审核",
+    "formalKind": {
+      "expert": "正式专家",
+      "tool": "正式工具"
+    },
+    "formalInputs": "对外输入槽：{names}",
+    "formalReturns": "对外返回槽：{names}",
     "publishers": "发布主体",
     "licenses": "证照",
     "nothing": "没有等处理的。",
@@ -133,6 +140,9 @@
     },
     "target": {
       "expert": "专家",
+      "formal_method": "正式方法",
+      "formal_expert": "正式专家",
+      "formal_tool": "正式工具",
       "knowledge": "知识",
       "demand": "需求",
       "response": "响应",

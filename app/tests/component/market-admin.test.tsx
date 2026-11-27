@@ -52,6 +52,24 @@ beforeEach(() => {
           ],
           licenses: [],
           experts: [],
+          formal_listings: [
+            {
+              listing_id: 'fm1',
+              title: '三表勾稽专家',
+              purpose: '保证收益翻倍的分析方法',
+              method_kind: 'expert',
+              version: 1,
+              category: { name: '经营管理咨询' },
+              regulated_category: { name: '经营管理咨询' },
+              price: '29.00',
+              publisher: { name: '某某证券', kind: 'organization' },
+              public_contract: {
+                public_inputs: [{ name: 'rows', domain_label: '报表行' }],
+                what_to_return: [{ name: 'report', domain_label: '核验回执' }],
+              },
+              flagged: ['保证收益', '翻倍'],
+            },
+          ],
           knowledge: [
             {
               listing_id: 'l1',
@@ -131,6 +149,18 @@ describe('供需市场的运营', () => {
           body: { approve: false, note: '有收益承诺' },
         },
       ]),
+    )
+    const formalSection = within(
+      await screen.findByRole('region', { name: messages.marketAdmin.formalListings }),
+    )
+    expect(formalSection.getByText('出现了禁止类的词：保证收益、翻倍')).toBeInTheDocument()
+    fireEvent.click(formalSection.getByRole('button', { name: '通过' }))
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'POST',
+        path: '/api/admin/v1/knowmart/market/formal-methods/fm1/decision',
+        body: { approve: true, note: '' },
+      }),
     )
   })
 
