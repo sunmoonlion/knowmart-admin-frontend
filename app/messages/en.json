@@ -105,6 +105,7 @@
     },
     "formalInputs": "Public inputs: {names}",
     "formalReturns": "Public returns: {names}",
+    "formalVariants": "Co-listed invocation modes ({count}):",
     "publishers": "Publishers",
     "licenses": "Licenses",
     "nothing": "Nothing to handle.",

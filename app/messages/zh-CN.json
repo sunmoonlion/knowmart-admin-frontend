@@ -105,6 +105,7 @@
     },
     "formalInputs": "对外输入槽：{names}",
     "formalReturns": "对外返回槽：{names}",
+    "formalVariants": "同单共挂牌调用形态（{count} 项）：",
     "publishers": "发布主体",
     "licenses": "证照",
     "nothing": "没有等处理的。",

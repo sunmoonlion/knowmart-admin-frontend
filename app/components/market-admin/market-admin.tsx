@@ -191,6 +191,20 @@ export function ListingReview({ csrfToken }: { csrfToken: string }) {
                 })}
               </p>
             ) : null}
+            {(item.variants as Row[] | undefined)?.length ? (
+              <div className="bg-muted/40 space-y-1 rounded border p-2 text-xs">
+                <p className="font-medium">
+                  {t('formalVariants', { count: (item.variants as Row[]).length })}
+                </p>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {(item.variants as Row[]).map((v) => (
+                    <li key={v.listing_id}>
+                      {v.title} · v{v.reference?.version}：{v.purpose}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Flagged words={item.flagged} />
             <Decision
               busy={formalMethods.isPending}
