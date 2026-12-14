@@ -1,3 +1,4 @@
+import { rolesForPage } from './staff-access'
 import {
   BadgeCheck,
   ChartNoAxesCombined,
@@ -45,21 +46,21 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     path: '/market/listings',
     labelKey: 'marketListings',
     icon: ClipboardCheck,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('market-listings'),
   },
   {
     key: 'market-qualifications',
     path: '/market/qualifications',
     labelKey: 'marketQualifications',
     icon: BadgeCheck,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('market-qualifications'),
   },
   {
     key: 'market-reports',
     path: '/market/reports',
     labelKey: 'marketReports',
     icon: Flag,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('market-reports'),
   },
   // 小店的处置（第 7 之二小节）：停店、恢复，留痕
   {
@@ -67,21 +68,21 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     path: '/market/shops',
     labelKey: 'marketShops',
     icon: Store,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('market-shops'),
   },
   {
     key: 'market-rules',
     path: '/market/rules',
     labelKey: 'marketRules',
     icon: ScrollText,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('market-rules'),
   },
   {
     key: 'market-trades',
     path: '/market/trades',
     labelKey: 'marketTrades',
     icon: Receipt,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('market-trades'),
   },
   {
     key: 'reference',

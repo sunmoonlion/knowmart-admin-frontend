@@ -1,3 +1,4 @@
+import { rolesForPage } from '@/lib/staff-access'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // 小店的处置（SDD 0018 第十一节第 7 之二小节）：admin、operator 都能做
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  const session = await requireAnyRole(locale, ['admin', 'operator'])
+  const session = await requireAnyRole(locale, rolesForPage('market-shops'))
   const t = await getTranslations('marketAdmin')
 
   return (
