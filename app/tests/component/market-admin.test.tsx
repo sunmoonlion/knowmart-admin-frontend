@@ -28,29 +28,48 @@ beforeEach(() => {
           status,
           headers: { 'Content-Type': 'application/json' },
         })
+      if (path.includes('/qualifications')) {
+        const assigned = calls.some((c) => (c.body as { action: string }).action === 'claim')
+        const row = {
+          id: 'q1',
+          publisher_id: 'p1',
+          generation: 1,
+          revision: assigned ? 2 : 1,
+          stage: 'approved',
+          kind: 'license',
+          received_at: '2026-11-30T01:02:03Z',
+          assigned,
+        }
+        if (method === 'POST') {
+          calls.push({ method, path, body: JSON.parse(String(init.body)) })
+          return json({
+            receipt: 'confirmed',
+            revision: row.revision + 1,
+            stage: assigned ? 'revoked' : 'approved',
+          })
+        }
+        if (path.endsWith('/q1'))
+          return json({
+            ...row,
+            publisher: { name: '测试机构', kind: 'organization' },
+            license: { license_name: '许可证', license_no: '9', category: { name: '证券' } },
+            documents: [],
+            history: [],
+          })
+        return json({
+          items: String(input).includes('view=approved') ? [row] : [],
+          total: 1,
+          page: 1,
+          more: false,
+          at: row.received_at,
+        })
+      }
       if (method !== 'GET') {
         calls.push({ method, path, body: JSON.parse(String(init.body ?? 'null')) })
         return json(null, 204)
       }
       if (path.endsWith('/queue')) {
         return json({
-          publishers: [],
-          approved_publishers: [
-            {
-              publisher_id: 'p1',
-              name: '某某证券',
-              kind: 'organization',
-              licenses: [
-                {
-                  license_id: 'lic1',
-                  category: { name: '证券 / 期货投资咨询' },
-                  license_name: '许可证',
-                  license_no: '9',
-                },
-              ],
-            },
-          ],
-          licenses: [],
           experts: [],
           formal_listings: [
             {
@@ -176,24 +195,35 @@ describe('供需市场的运营', () => {
     )
   })
 
-  it('资质审核：审过的主体与证照可以撤销，要写理由（Fable 评审 P2-8）', async () => {
-    page(<QualificationReview csrfToken="csrf-token-value-that-is-long-enough-1234" />)
-    const block = within(
-      await screen.findByRole('region', { name: messages.marketAdmin.approvedPublishers }),
+  it('审核员领取已审证照后核对，填写理由后才能撤销这一项', async () => {
+    page(<QualificationReview actor="reviewer" supervisor={false} csrfToken="csrf" />)
+    fireEvent.click(
+      await screen.findByRole('button', { name: messages.marketAdmin.approvedPublishers }),
     )
-    const [whole, one] = await block.findAllByRole('button', { name: messages.marketAdmin.revoke })
-    expect(one).toBeDisabled()
-    const [, licenseNote] = block.getAllByLabelText(messages.marketAdmin.revokeNote)
-    fireEvent.change(licenseNote!, { target: { value: '证照伪造' } })
-    fireEvent.click(one!)
+    fireEvent.click(await screen.findByRole('button', { name: '领取' }))
+    expect(await screen.findByText(/许可证/)).toBeVisible()
+    const revoke = screen.getByRole('button', { name: messages.marketAdmin.revoke })
+    expect(revoke).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(messages.marketAdmin.revokeNote), {
+      target: { value: '证照伪造' },
+    })
+    fireEvent.click(revoke)
     await waitFor(() =>
-      expect(calls).toContainEqual({
-        method: 'POST',
-        path: '/api/admin/v1/knowmart/market/licenses/lic1/revocation',
-        body: { note: '证照伪造' },
-      }),
+      expect(calls).toEqual(
+        ['claim', 'revoke'].map((action, i) => ({
+          path: '/api/admin/v1/knowmart/market/qualifications/q1',
+          method: 'POST',
+          body: {
+            operation: expect.any(String),
+            action,
+            revision: i + 1,
+            generation: 1,
+            ...(i ? { note: '证照伪造' } : {}),
+          },
+        })),
+      ),
     )
-    expect(whole).toBeDisabled()
+    expect(await screen.findByText(/已记录「撤销」/)).toBeVisible()
   })
 
   it('小店处置：停了的店写理由才能恢复，留痕看得到', async () => {

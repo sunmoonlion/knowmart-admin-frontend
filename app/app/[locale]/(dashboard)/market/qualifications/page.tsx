@@ -13,7 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('marketQualifications'), robots: { index: false, follow: false } }
 }
 
-// 供需市场的运营（SDD 0018 第十一节第 7 小节）：admin、operator 都能做
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   const session = await requireAnyRole(locale, rolesForPage('market-qualifications'))
@@ -26,7 +25,11 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
         <p className="text-muted-foreground mt-2">{t('qualificationsLead')}</p>
       </div>
       <div className="mt-6">
-        <QualificationReview csrfToken={session.csrf_token} />
+        <QualificationReview
+          supervisor={session.user.roles.includes('knowmart.manager')}
+          actor={session.user.actor_id}
+          csrfToken={session.csrf_token}
+        />
       </div>
     </div>
   )

@@ -14,3 +14,16 @@ describe('admin navigation', () => {
     expect(findNavigationItem('/en/settings')?.key).toBe('settings')
   })
 })
+
+it('keeps market investigations distinct from display operations, finance and review', () => {
+  const menu = (job: string) =>
+    filterNavigationByRoles(['knowmart.' + job])
+      .filter((i) => i.key.startsWith('market-'))
+      .map((i) => i.key)
+  expect(menu('trade')).toEqual(['market-trades'])
+  expect(menu('governance')).toEqual(['market-reports', 'market-shops'])
+  expect(menu('qualification')).toEqual(['market-qualifications'])
+  expect(menu('product')).toEqual(['market-listings'])
+  expect(menu('manager')).toEqual(['market-qualifications', 'market-rules'])
+  for (const role of ['review', 'market', 'finance']) expect(menu(role)).toEqual([])
+})

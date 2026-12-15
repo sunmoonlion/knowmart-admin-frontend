@@ -15,9 +15,6 @@ const seg = encodeURIComponent
 const loose = z.record(z.string(), z.any())
 const queueSchema = z
   .object({
-    publishers: z.array(loose),
-    approved_publishers: z.array(loose).optional(),
-    licenses: z.array(loose),
     knowledge: z.array(loose),
     experts: z.array(loose),
     formal_listings: z.array(loose).optional().default([]),
@@ -33,39 +30,6 @@ const decide = (
   id: string,
   body: { approve: boolean; note: string },
 ) => requestJson(`${base}/${kind}/${seg(id)}/decision`, { method: 'POST', csrfToken, body })
-
-const revoke = (csrfToken: string, kind: string, id: string, note: string) =>
-  requestJson(`${base}/${kind}/${seg(id)}/revocation`, {
-    method: 'POST',
-    csrfToken,
-    body: { note },
-  })
-
-// 撤销审过的：写明为什么（Fable 评审 P2-8）
-function Revoke({ onRevoke, busy }: { onRevoke: (note: string) => void; busy: boolean }) {
-  const t = useTranslations('marketAdmin')
-  const [note, setNote] = useState('')
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <input
-        className="min-w-48 flex-1 rounded border px-2 py-1 text-xs"
-        aria-label={t('revokeNote')}
-        placeholder={t('revokeNote')}
-        value={note}
-        maxLength={2000}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={busy || !note.trim()}
-        onClick={() => onRevoke(note.trim())}
-      >
-        {t('revoke')}
-      </Button>
-    </div>
-  )
-}
 
 function problem(error: unknown): string | null {
   if (!error) return null
@@ -256,126 +220,7 @@ export function ListingReview({ csrfToken }: { csrfToken: string }) {
   )
 }
 
-// 资质审核：发布主体（实名材料、照片）、证照
-export function QualificationReview({ csrfToken }: { csrfToken: string }) {
-  const t = useTranslations('marketAdmin')
-  const queue = useQuery({ queryKey: QUEUE, queryFn: fetchQueue })
-  const publishers = useDecide(csrfToken, 'publishers')
-  const licenses = useDecide(csrfToken, 'licenses')
-  const client = useQueryClient()
-  const revoked = useMutation({
-    mutationFn: (input: { kind: 'publishers' | 'licenses'; id: string; note: string }) =>
-      revoke(csrfToken, input.kind, input.id, input.note),
-    onSuccess: () => client.invalidateQueries({ queryKey: QUEUE }),
-  })
-  const code = problem(queue.error ?? publishers.error ?? licenses.error ?? revoked.error)
-  return (
-    <div className="space-y-8">
-      {code ? (
-        <p role="alert" className="text-destructive text-sm">
-          {t('problem', { code })}
-        </p>
-      ) : null}
-      <Section title={t('publishers')} empty={!queue.data?.publishers.length}>
-        {(queue.data?.publishers ?? []).map((p: Row) => (
-          <li key={p.publisher_id} className="space-y-2 rounded-lg border p-4 text-sm">
-            <p className="font-medium">
-              {p.name} · {t(`kind.${p.kind}`)}
-            </p>
-            {p.kind === 'individual' ? (
-              <p>
-                {t('individual', { name: p.real_name ?? '', masked: p.id_number_masked ?? '' })}
-              </p>
-            ) : (
-              <p>
-                {t('organization', {
-                  code: p.credit_code ?? '',
-                  legal: p.legal_person ?? '',
-                  contact: p.contact_name ?? '',
-                })}
-              </p>
-            )}
-            <ul className="flex flex-wrap gap-3 text-xs">
-              {(p.documents ?? []).map((d: Row) => (
-                <li key={d.document_id}>
-                  {d.purged ? (
-                    t('purged')
-                  ) : (
-                    <a
-                      className="underline"
-                      href={`${base}/documents/${seg(d.document_id)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {t(`document.${d.kind}`)}
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <Decision
-              busy={publishers.isPending}
-              onDecide={(approve, note) => publishers.mutate({ id: p.publisher_id, approve, note })}
-            />
-          </li>
-        ))}
-      </Section>
-      <Section title={t('licenses')} empty={!queue.data?.licenses.length}>
-        {(queue.data?.licenses ?? []).map((lic: Row) => (
-          <li key={lic.license_id} className="space-y-2 rounded-lg border p-4 text-sm">
-            <p className="font-medium">
-              {lic.category?.name} · {lic.license_name} · {lic.license_no}
-            </p>
-            <p className="text-xs">{t('validUntil', { date: lic.valid_until ?? t('forever') })}</p>
-            {lic.document_id ? (
-              <a
-                className="text-xs underline"
-                href={`${base}/documents/${seg(lic.document_id)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('document.license')}
-              </a>
-            ) : null}
-            <Decision
-              busy={licenses.isPending}
-              onDecide={(approve, note) => licenses.mutate({ id: lic.license_id, approve, note })}
-            />
-          </li>
-        ))}
-      </Section>
-      <Section title={t('approvedPublishers')} empty={!queue.data?.approved_publishers?.length}>
-        <p className="text-muted-foreground text-xs">{t('revokeLead')}</p>
-        {(queue.data?.approved_publishers ?? []).map((p: Row) => (
-          <li key={p.publisher_id} className="space-y-2 rounded-lg border p-4 text-sm">
-            <p className="font-medium">
-              {p.name} · {t(`kind.${p.kind}`)}
-            </p>
-            <Revoke
-              busy={revoked.isPending}
-              onRevoke={(note) => revoked.mutate({ kind: 'publishers', id: p.publisher_id, note })}
-            />
-            <ul className="space-y-2">
-              {(p.licenses ?? []).map((lic: Row) => (
-                <li key={lic.license_id} className="space-y-1 border-l-2 pl-3">
-                  <p>
-                    {lic.category?.name} · {lic.license_name} · {lic.license_no}
-                  </p>
-                  <Revoke
-                    busy={revoked.isPending}
-                    onRevoke={(note) =>
-                      revoked.mutate({ kind: 'licenses', id: lic.license_id, note })
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </Section>
-    </div>
-  )
-}
+export { QualificationReview } from './qualification-desk'
 
 // 举报处理：核实就下架（知识买家那份照旧在；专家下架后不能再请），不核实就驳回
 export function ReportsScreen({ csrfToken }: { csrfToken: string }) {
@@ -472,7 +317,11 @@ export function ShopsScreen({ csrfToken }: { csrfToken: string }) {
   const t = useTranslations('marketAdmin')
   const client = useQueryClient()
   const [words, setWords] = useState('')
-  const [filters, setFilters] = useState<{ q: string; status: '' | 'open' | 'suspended'; page: number }>({
+  const [filters, setFilters] = useState<{
+    q: string
+    status: '' | 'open' | 'suspended'
+    page: number
+  }>({
     q: '',
     status: '',
     page: 1,
@@ -525,7 +374,11 @@ export function ShopsScreen({ csrfToken }: { csrfToken: string }) {
           aria-label={t('shopStatus')}
           value={filters.status}
           onChange={(event) =>
-            setFilters({ ...filters, status: event.target.value as '' | 'open' | 'suspended', page: 1 })
+            setFilters({
+              ...filters,
+              status: event.target.value as '' | 'open' | 'suspended',
+              page: 1,
+            })
           }
         >
           <option value="">{t('shopAll')}</option>
@@ -598,14 +451,20 @@ export function ShopsScreen({ csrfToken }: { csrfToken: string }) {
                     let formattedAt = event.at ? event.at.slice(0, 10) : ''
                     try {
                       if (event.at) {
-                        formattedAt = new Date(event.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+                        formattedAt = new Date(event.at).toLocaleString('zh-CN', {
+                          timeZone: 'Asia/Shanghai',
+                          hour12: false,
+                        })
                       }
                     } catch {}
                     return (
                       <li key={index}>
                         {formattedAt ? `${formattedAt} ` : ''}
                         {event.kind === 'renamed'
-                          ? t('shopRenamed', { old: event.old_name ?? '', new: event.new_name ?? '' })
+                          ? t('shopRenamed', {
+                              old: event.old_name ?? '',
+                              new: event.new_name ?? '',
+                            })
                           : t(`shopEvent.${event.kind}`, { note: event.note ?? '' })}
                         {event.by_subject ? ` · 由 ${event.by_subject}` : ''}
                       </li>
@@ -626,7 +485,7 @@ export function ShopsScreen({ csrfToken }: { csrfToken: string }) {
         >
           上一页
         </Button>
-        <span className="text-xs text-muted-foreground">第 {filters.page} 页</span>
+        <span className="text-muted-foreground text-xs">第 {filters.page} 页</span>
         <Button
           size="sm"
           variant="outline"
