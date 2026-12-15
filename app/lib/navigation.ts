@@ -1,7 +1,6 @@
 import { rolesForPage } from './staff-access'
 import {
   BadgeCheck,
-  ChartNoAxesCombined,
   ClipboardCheck,
   Flag,
   Gauge,
@@ -9,7 +8,6 @@ import {
   ScrollText,
   Settings,
   Store,
-  TableProperties,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -18,8 +16,6 @@ export type AdminNavigationItem = {
   path: string
   labelKey:
     | 'dashboard'
-    | 'reference'
-    | 'richReference'
     | 'settings'
     | 'marketListings'
     | 'marketQualifications'
@@ -85,20 +81,6 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     requiredRoles: rolesForPage('market-trades'),
   },
   {
-    key: 'reference',
-    path: '/reference',
-    labelKey: 'reference',
-    icon: TableProperties,
-    requiredRoles: ['admin', 'operator'],
-  },
-  {
-    key: 'rich-reference',
-    path: '/rich-reference',
-    labelKey: 'richReference',
-    icon: ChartNoAxesCombined,
-    requiredRoles: ['admin'],
-  },
-  {
     key: 'settings',
     path: '/settings',
     labelKey: 'settings',
@@ -110,7 +92,7 @@ export function filterNavigationByRoles(
   roles: readonly string[],
   items: readonly AdminNavigationItem[] = adminNavigation,
 ) {
-  const roleSet = new Set(roles)
+  const roleSet = new Set(roles.length === 1 ? roles : [])
   return items.filter(
     (item) => !item.requiredRoles || item.requiredRoles.some((role) => roleSet.has(role)),
   )
