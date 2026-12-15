@@ -225,5 +225,16 @@
       "released": "Released",
       "recused": "Recused"
     }
+  },
+  "shopCheck": {
+    "title": "Check a shop registration",
+    "hint": "Use the original registration event ID. Checking cannot create, reopen or reassign a shop.",
+    "number": "Registration event ID",
+    "action": "Check receipt",
+    "missing": "No confirmed receipt yet. Check the original delivery before taking further action.",
+    "conflict": "Conflicting records. Verify ownership from the original registration. The existing shop remains unchanged.",
+    "verified": "Registration and shop ownership match. The owner can check their shop again.",
+    "error": "Could not check the receipt. Confirm your current assignment and try again.",
+    "receipt": "Check {number} · {date}"
   }
 }

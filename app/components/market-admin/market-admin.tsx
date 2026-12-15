@@ -313,6 +313,76 @@ export function ReportsScreen({ csrfToken }: { csrfToken: string }) {
 
 // 小店的处置（SDD 0018 第十一节第 7 之二小节；数据拓扑第十一节）：停店是持久的，停着时公开列表、
 // 条目发布、审核转公开、下单、请专家都不过；恢复不动被单独下架的条目；历史订单不撤。都要写理由、留痕
+function RegistrationCheck({ csrfToken }: { csrfToken: string }) {
+  const t = useTranslations('shopCheck')
+  const [event, setEvent] = useState('')
+  const verify = useMutation({
+    retry: false,
+    mutationFn: async (event_id: string) =>
+      z
+        .object({
+          outcome: z.enum(['missing', 'verified', 'conflict']),
+          check_id: z.uuid(),
+          checked_at: z.string(),
+        })
+        .parse(
+          await requestJson(base + '/registration-checks', {
+            method: 'POST',
+            body: { event_id },
+            csrfToken,
+          }),
+        ),
+  })
+  return (
+    <details className="rounded-lg border p-4 text-sm">
+      <summary className="cursor-pointer font-medium">{t('title')}</summary>
+      <p className="mt-2">{t('hint')}</p>
+      <form
+        className="mt-3 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (z.uuid().safeParse(event.trim()).success && !verify.isPending)
+            verify.mutate(event.trim())
+        }}
+      >
+        <label className="min-w-0 flex-auto">
+          {t('number')}
+          <input
+            value={event}
+            autoComplete="off"
+            maxLength={36}
+            className="mt-1 block w-full rounded-lg border p-2"
+            onChange={(e) => {
+              setEvent(e.target.value)
+              verify.reset()
+            }}
+            disabled={verify.isPending}
+            required
+          />
+        </label>
+        <Button
+          type="submit"
+          disabled={!z.uuid().safeParse(event.trim()).success || verify.isPending}
+        >
+          {t('action')}
+        </Button>
+      </form>
+      {verify.isError && <p role="alert">{t('error')}</p>}
+      {verify.data && (
+        <div className="mt-2 wrap-anywhere" role="status">
+          <p>{t(verify.data.outcome)}</p>
+          <p>
+            {t('receipt', {
+              number: verify.data.check_id,
+              date: new Date(verify.data.checked_at).toLocaleString(),
+            })}
+          </p>
+        </div>
+      )}
+    </details>
+  )
+}
+
 export function ShopsScreen({ csrfToken }: { csrfToken: string }) {
   const t = useTranslations('marketAdmin')
   const client = useQueryClient()
@@ -353,6 +423,7 @@ export function ShopsScreen({ csrfToken }: { csrfToken: string }) {
   const code = problem(shops.error ?? act.error)
   return (
     <div className="space-y-4">
+      <RegistrationCheck csrfToken={csrfToken} />
       <form
         role="search"
         className="flex flex-wrap gap-2"
